@@ -3,6 +3,18 @@ export const BUILDING_COORDINATES = {
   lng: 76.34718322753906,
 };
 
+export const SITE_PLAN_CONFIG = {
+  url: '/Site Plan Full.png',
+  // [lng, lat] order: top-left, top-right, bottom-right, bottom-left
+  coordinates: [
+    [76.34702, 30.80875],
+    [76.35135, 30.80875],
+    [76.35135, 30.80595],
+    [76.34702, 30.80595],
+  ],
+  opacity: 0.92,
+};
+
 export const MAP_CONFIG = {
   DEFAULT_ZOOM: 17,
   NEARBY_ZOOM: 14,

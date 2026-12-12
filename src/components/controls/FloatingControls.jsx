@@ -5,6 +5,8 @@ import './FloatingControls.css';
 
 export function FloatingControls({
   onOpenGallery,
+  bearing = 0,
+  onResetNorth,
   selectedPlace,
   activeRoute,
   onShowRoute,
@@ -93,8 +95,21 @@ export function FloatingControls({
 
       {selectedPlace && (
         <div className="route-bar">
-          <div className="route-compass" title="North">
-            <svg width="48" height="48" viewBox="0 0 32 32" fill="none">
+          <button
+            type="button"
+            className="route-compass"
+            onClick={onResetNorth}
+            title="Reset North"
+            aria-label="Reset North"
+            style={{ border: 'none', cursor: 'pointer', padding: 0 }}
+          >
+            <svg
+              width="48"
+              height="48"
+              viewBox="0 0 32 32"
+              fill="none"
+              style={{ transform: `rotate(${-bearing}deg)`, transition: 'transform 0.15s ease-out' }}
+            >
               <circle cx="16" cy="16" r="14.5" stroke="#0f172a" strokeWidth="1.5" />
               <text x="16" y="8" textAnchor="middle" fontSize="6" fontWeight="800" fill="#0f172a">N</text>
               <text x="16" y="28" textAnchor="middle" fontSize="6" fontWeight="800" fill="#0f172a">S</text>
@@ -103,7 +118,7 @@ export function FloatingControls({
               <polygon points="16,9.5 18.5,16 13.5,16" fill="#ef4444" />
               <polygon points="16,22.5 18.5,16 13.5,16" fill="#0f172a" />
             </svg>
-          </div>
+          </button>
 
           <div className="route-chip">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

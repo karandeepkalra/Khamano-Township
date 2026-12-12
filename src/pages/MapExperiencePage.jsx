@@ -4,6 +4,7 @@ import { PROJECT_DATA } from '../data/projectData';
 import { CONNECTIVITY_DESTINATIONS } from '../data/connectivityData';
 import { fetchNearbyPlaces } from '../services/placesService';
 import { fetchRoute } from '../services/routingService';
+import { calculateDistance } from '../utils/calculateDistance';
 import { useAudio } from '../hooks/useAudio';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { useMapCamera } from '../hooks/useMapCamera';
@@ -25,6 +26,7 @@ export function MapExperiencePage() {
   const [connectivityRoutes, setConnectivityRoutes] = useState([]);
   const [travelMode, setTravelMode] = useState('driving');
   const [isRouting, setIsRouting] = useState(false);
+  const [bearing, setBearing] = useState(-20);
   const [activeModal, setActiveModal] = useState(null);
 
   const { cameraTarget, flyToDestination, returnToBuilding } = useMapCamera();
@@ -55,6 +57,39 @@ export function MapExperiencePage() {
     returnToBuilding();
   }, [returnToBuilding]);
 
+  const handleSelectMarker = useCallback(
+    async (place) => {
+      console.log('[MapExperiencePage] handleSelectMarker:', place);
+      setSelectedPlace(place);
+      flyToDestination(place);
+      setIsRouting(true);
+      try {
+        const route = await fetchRoute(BUILDING_COORDINATES, place, travelMode);
+        console.log('[MapExperiencePage] fetchRoute success:', route.distanceKm, 'km, points:', route.coordinates?.length);
+        setActiveRoute(route);
+      } catch (err) {
+        console.warn('[MapExperiencePage] fetchRoute failed, using fallback:', err);
+        const distanceKm = calculateDistance(
+          BUILDING_COORDINATES.lat,
+          BUILDING_COORDINATES.lng,
+          place.lat,
+          place.lng
+        );
+        setActiveRoute({
+          coordinates: [
+            [BUILDING_COORDINATES.lat, BUILDING_COORDINATES.lng],
+            [place.lat, place.lng],
+          ],
+          distanceKm,
+          durationSec: (distanceKm / 35) * 3600,
+        });
+      } finally {
+        setIsRouting(false);
+      }
+    },
+    [flyToDestination, travelMode]
+  );
+
   const handleSelectNearbyCategory = useCallback(
     async (categoryId) => {
       setActiveSection('nearby');
@@ -66,23 +101,13 @@ export function MapExperiencePage() {
       const places = await fetchNearbyPlaces(categoryId);
       setMarkers(places);
       if (places.length > 0) {
-        setSelectedPlace(places[0]);
-        flyToDestination(places[0]);
+        handleSelectMarker(places[0]);
       } else {
         setSelectedPlace(null);
         returnToBuilding();
       }
     },
-    [flyToDestination, returnToBuilding]
-  );
-
-  const handleSelectMarker = useCallback(
-    (place) => {
-      setSelectedPlace(place);
-      setActiveRoute(null);
-      flyToDestination(place);
-    },
-    [flyToDestination]
+    [handleSelectMarker, returnToBuilding]
   );
 
   const handleOpenConnectivity = useCallback(async () => {
@@ -135,6 +160,21 @@ export function MapExperiencePage() {
       try {
         const route = await fetchRoute(BUILDING_COORDINATES, selectedPlace, modeToUse);
         setActiveRoute(route);
+      } catch {
+        const distanceKm = calculateDistance(
+          BUILDING_COORDINATES.lat,
+          BUILDING_COORDINATES.lng,
+          selectedPlace.lat,
+          selectedPlace.lng
+        );
+        setActiveRoute({
+          coordinates: [
+            [BUILDING_COORDINATES.lat, BUILDING_COORDINATES.lng],
+            [selectedPlace.lat, selectedPlace.lng],
+          ],
+          distanceKm,
+          durationSec: (distanceKm / 35) * 3600,
+        });
       } finally {
         setIsRouting(false);
       }
@@ -167,6 +207,7 @@ export function MapExperiencePage() {
         connectivityRoutes={connectivityRoutes}
         cameraTarget={cameraTarget}
         onSelectMarker={handleSelectMarker}
+        onBearingChange={setBearing}
       />
 
       <SidebarMenu
@@ -184,6 +225,8 @@ export function MapExperiencePage() {
 
       <FloatingControls
         onOpenGallery={() => setActiveModal('gallery')}
+        bearing={bearing}
+        onResetNorth={handleReturnToBuilding}
         selectedPlace={selectedPlace}
         activeRoute={activeRoute}
         onShowRoute={() => handleShowRoute()}

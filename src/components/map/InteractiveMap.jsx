@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { BUILDING_COORDINATES } from '../../constants/mapConfig';
+import { BUILDING_COORDINATES, SITE_PLAN_CONFIG } from '../../constants/mapConfig';
 import { MAP_ANIMATION_CONFIG } from '../../constants/mapAnimationConfig';
 import { PROJECT_DATA } from '../../data/projectData';
 import './InteractiveMap.css';
@@ -16,6 +16,7 @@ export function InteractiveMap({
   connectivityRoutes = [],
   cameraTarget = null,
   onSelectMarker,
+  onBearingChange,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -29,9 +30,9 @@ export function InteractiveMap({
       container: containerRef.current,
       center: [BUILDING_COORDINATES.lng, BUILDING_COORDINATES.lat],
       zoom: 16.5,
-      pitch: 55,
-      bearing: -20,
-      maxPitch: 75,
+      pitch: 0,
+      bearing: 0,
+      maxPitch: 60,
       antialias: true,
       style: {
         version: 8,
@@ -61,8 +62,12 @@ export function InteractiveMap({
       },
     });
 
-    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     map.addControl(new maplibregl.FullscreenControl(), 'bottom-right');
+
+    map.on('rotate', () => {
+      if (onBearingChange) onBearingChange(map.getBearing());
+    });
 
     // Main Building Marker
     const buildingEl = document.createElement('div');
@@ -73,6 +78,36 @@ export function InteractiveMap({
       .addTo(map);
 
     map.on('load', () => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.height;
+        canvas.height = img.width;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+
+        map.addSource('site-plan-source', {
+          type: 'image',
+          url: canvas.toDataURL('image/png'),
+          coordinates: SITE_PLAN_CONFIG.coordinates,
+        });
+        map.addLayer(
+          {
+            id: 'site-plan-layer',
+            type: 'raster',
+            source: 'site-plan-source',
+            paint: {
+              'raster-opacity': SITE_PLAN_CONFIG.opacity,
+            },
+          },
+          ROUTE_LAYER_ID
+        );
+      };
+      img.src = SITE_PLAN_CONFIG.url;
+
       map.addSource(ROUTE_SOURCE_ID, {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
@@ -84,8 +119,9 @@ export function InteractiveMap({
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
           'line-color': '#38bdf8',
-          'line-width': 4.5,
+          'line-width': 5,
           'line-opacity': 0.95,
+          'line-dasharray': [0, 4, 3],
         },
       });
     });
@@ -146,6 +182,11 @@ export function InteractiveMap({
     if (!map) return undefined;
 
     const source = map.getSource(ROUTE_SOURCE_ID);
+    console.log('[InteractiveMap] route effect:', {
+      hasSource: Boolean(source),
+      connectivityCount: connectivityRoutes.length,
+      activeRoutePoints: activeRoute?.coordinates?.length || 0,
+    });
     if (!source) return undefined;
 
     if (connectivityRoutes.length > 0) {
@@ -164,7 +205,7 @@ export function InteractiveMap({
       const bounds = new maplibregl.LngLatBounds();
       bounds.extend([BUILDING_COORDINATES.lng, BUILDING_COORDINATES.lat]);
       connectivityRoutes.forEach((c) => bounds.extend([c.lng, c.lat]));
-      map.fitBounds(bounds, { padding: 70, pitch: 35, duration: 1600 });
+      map.fitBounds(bounds, { padding: 70, pitch: 0, duration: 1600 });
       return undefined;
     }
 
@@ -176,31 +217,58 @@ export function InteractiveMap({
     const lngLatPts = activeRoute.coordinates.map(([lat, lng]) => [lng, lat]);
     const bounds = new maplibregl.LngLatBounds();
     lngLatPts.forEach((pt) => bounds.extend(pt));
-    map.fitBounds(bounds, { padding: 80, pitch: 45, duration: 1400 });
+    map.fitBounds(bounds, { padding: 80, pitch: 0, duration: 1400 });
 
-    const DRAW_DURATION_MS = 2500;
+    const DRAW_DURATION_MS = 2000;
+    const dashArraySequence = [
+      [0, 4, 3],
+      [0.5, 4, 2.5],
+      [1, 4, 2],
+      [1.5, 4, 1.5],
+      [2, 4, 1],
+      [2.5, 4, 0.5],
+      [3, 4, 0],
+      [0, 0.5, 3, 3.5],
+      [0, 1, 3, 3],
+      [0, 1.5, 3, 2.5],
+      [0, 2, 3, 2],
+      [0, 2.5, 3, 1.5],
+      [0, 3, 3, 1],
+      [0, 3.5, 3, 0.5],
+    ];
+    let step = 0;
     let startTime = null;
+    let lastCount = 0;
     let rafId = null;
 
-    const drawNext = (timestamp) => {
+    const animateRoute = (timestamp) => {
       if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / DRAW_DURATION_MS, 1);
-      const count = Math.max(2, Math.floor(progress * lngLatPts.length));
 
-      source.setData({
-        type: 'Feature',
-        geometry: {
-          type: 'LineString',
-          coordinates: lngLatPts.slice(0, count),
-        },
-      });
-
-      if (progress < 1) {
-        rafId = requestAnimationFrame(drawNext);
+      // 1. Progressive draw from start to destination
+      const drawProgress = Math.min((timestamp - startTime) / DRAW_DURATION_MS, 1);
+      const count = Math.max(2, Math.floor(drawProgress * lngLatPts.length));
+      if (count !== lastCount) {
+        source.setData({
+          type: 'Feature',
+          geometry: {
+            type: 'LineString',
+            coordinates: lngLatPts.slice(0, count),
+          },
+        });
+        lastCount = count;
       }
+
+      // 2. Flowing dashed ("cuttings") animation
+      const newStep = Math.floor((timestamp / 50) % dashArraySequence.length);
+      if (newStep !== step) {
+        map.setPaintProperty(ROUTE_LAYER_ID, 'line-dasharray', dashArraySequence[newStep]);
+        step = newStep;
+      }
+
+      rafId = requestAnimationFrame(animateRoute);
     };
 
-    rafId = requestAnimationFrame(drawNext);
+    rafId = requestAnimationFrame(animateRoute);
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
     };
@@ -220,7 +288,7 @@ export function InteractiveMap({
     map.flyTo({
       center: [cameraTarget.lng, cameraTarget.lat],
       zoom: targetZoom,
-      pitch: 52,
+      pitch: 0,
       bearing: 0,
       duration: MAP_ANIMATION_CONFIG.FLY_DURATION_SEC * 1000,
       essential: true,
