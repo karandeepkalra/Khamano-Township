@@ -1,0 +1,35 @@
+.datetime-widget {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  margin: 15px;
+  color: #ffffff;
+  text-align: right;
+  z-index: 15;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.datetime-time {
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.datetime-date {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+@media all and (max-width: 639px) {
+  .datetime-widget {
+    margin: 10px;
+  }
+
+  .datetime-time {
+    font-size: 18px;
+  }
+
+  .datetime-date {
+    font-size: 12px;
+  }
+}

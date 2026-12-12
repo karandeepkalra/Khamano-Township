@@ -1,0 +1,235 @@
+import { useEffect, useRef } from 'react';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { BUILDING_COORDINATES } from '../../constants/mapConfig';
+import { MAP_ANIMATION_CONFIG } from '../../constants/mapAnimationConfig';
+import { PROJECT_DATA } from '../../data/projectData';
+import './InteractiveMap.css';
+
+const ROUTE_SOURCE_ID = 'active-route-source';
+const ROUTE_LAYER_ID = 'active-route-layer';
+
+export function InteractiveMap({
+  markers = [],
+  selectedPlace = null,
+  activeRoute = null,
+  connectivityRoutes = [],
+  cameraTarget = null,
+  onSelectMarker,
+}) {
+  const containerRef = useRef(null);
+  const mapRef = useRef(null);
+  const markersRef = useRef([]);
+
+  // Initialize MapLibre GL 3D Satellite Map
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return undefined;
+
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      center: [BUILDING_COORDINATES.lng, BUILDING_COORDINATES.lat],
+      zoom: 16.5,
+      pitch: 55,
+      bearing: -20,
+      maxPitch: 75,
+      antialias: true,
+      style: {
+        version: 8,
+        sources: {
+          'esri-satellite': {
+            type: 'raster',
+            tiles: [
+              'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            ],
+            tileSize: 256,
+            maxzoom: 17,
+            attribution: 'Tiles &copy; Esri',
+          },
+          'road-labels': {
+            type: 'raster',
+            tiles: [
+              'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+            ],
+            tileSize: 256,
+            maxzoom: 17,
+          },
+        },
+        layers: [
+          { id: 'satellite-layer', type: 'raster', source: 'esri-satellite' },
+          { id: 'labels-layer', type: 'raster', source: 'road-labels' },
+        ],
+      },
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+    map.addControl(new maplibregl.FullscreenControl(), 'bottom-right');
+
+    // Main Building Marker
+    const buildingEl = document.createElement('div');
+    buildingEl.className = 'marker-with-label';
+    buildingEl.innerHTML = `<div class="hotspot-label">${PROJECT_DATA.name}</div><div class="building-pulse-marker"></div>`;
+    new maplibregl.Marker({ element: buildingEl, anchor: 'bottom' })
+      .setLngLat([BUILDING_COORDINATES.lng, BUILDING_COORDINATES.lat])
+      .addTo(map);
+
+    map.on('load', () => {
+      map.addSource(ROUTE_SOURCE_ID, {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: ROUTE_LAYER_ID,
+        type: 'line',
+        source: ROUTE_SOURCE_ID,
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#38bdf8',
+          'line-width': 4.5,
+          'line-opacity': 0.95,
+        },
+      });
+    });
+
+    mapRef.current = map;
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Render Nearby or Connectivity Markers
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    markersRef.current.forEach((m) => m.remove());
+    markersRef.current = [];
+
+    if (connectivityRoutes.length > 0) {
+      connectivityRoutes.forEach((city) => {
+        const el = document.createElement('div');
+        el.className = 'city-hub-badge';
+        el.style.border = `4px solid ${city.color || '#2563eb'}`;
+        el.textContent = city.name;
+        el.addEventListener('click', () => {
+          if (onSelectMarker) onSelectMarker(city);
+        });
+
+        const marker = new maplibregl.Marker({ element: el })
+          .setLngLat([city.lng, city.lat])
+          .addTo(map);
+        markersRef.current.push(marker);
+      });
+      return;
+    }
+
+    markers.forEach((place) => {
+      const isSelected = selectedPlace && selectedPlace.id === place.id;
+      const el = document.createElement('div');
+      el.className = 'marker-with-label';
+      el.innerHTML = `<div class="hotspot-label">${place.name}</div><div class="place-marker-dot${isSelected ? ' selected' : ''}"></div>`;
+      el.addEventListener('click', () => {
+        if (onSelectMarker) onSelectMarker(place);
+      });
+
+      const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([place.lng, place.lat])
+        .addTo(map);
+      markersRef.current.push(marker);
+    });
+  }, [markers, selectedPlace, connectivityRoutes, onSelectMarker]);
+
+  // Render & Animate GeoJSON Routes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return undefined;
+
+    const source = map.getSource(ROUTE_SOURCE_ID);
+    if (!source) return undefined;
+
+    if (connectivityRoutes.length > 0) {
+      const features = connectivityRoutes
+        .filter((c) => c.coordinates?.length)
+        .map((c) => ({
+          type: 'Feature',
+          geometry: {
+            type: 'LineString',
+            coordinates: c.coordinates.map(([lat, lng]) => [lng, lat]),
+          },
+        }));
+
+      source.setData({ type: 'FeatureCollection', features });
+
+      const bounds = new maplibregl.LngLatBounds();
+      bounds.extend([BUILDING_COORDINATES.lng, BUILDING_COORDINATES.lat]);
+      connectivityRoutes.forEach((c) => bounds.extend([c.lng, c.lat]));
+      map.fitBounds(bounds, { padding: 70, pitch: 35, duration: 1600 });
+      return undefined;
+    }
+
+    if (!activeRoute || !activeRoute.coordinates?.length) {
+      source.setData({ type: 'FeatureCollection', features: [] });
+      return undefined;
+    }
+
+    const lngLatPts = activeRoute.coordinates.map(([lat, lng]) => [lng, lat]);
+    const bounds = new maplibregl.LngLatBounds();
+    lngLatPts.forEach((pt) => bounds.extend(pt));
+    map.fitBounds(bounds, { padding: 80, pitch: 45, duration: 1400 });
+
+    const DRAW_DURATION_MS = 2500;
+    let startTime = null;
+    let rafId = null;
+
+    const drawNext = (timestamp) => {
+      if (!startTime) startTime = timestamp;
+      const progress = Math.min((timestamp - startTime) / DRAW_DURATION_MS, 1);
+      const count = Math.max(2, Math.floor(progress * lngLatPts.length));
+
+      source.setData({
+        type: 'Feature',
+        geometry: {
+          type: 'LineString',
+          coordinates: lngLatPts.slice(0, count),
+        },
+      });
+
+      if (progress < 1) {
+        rafId = requestAnimationFrame(drawNext);
+      }
+    };
+
+    rafId = requestAnimationFrame(drawNext);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [activeRoute, connectivityRoutes]);
+
+  // Smooth 3D Camera FlyTo
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !cameraTarget) return;
+
+    const targetZoom =
+      cameraTarget.zoom ??
+      (cameraTarget.category === 'airport'
+        ? MAP_ANIMATION_CONFIG.AIRPORT_ZOOM
+        : MAP_ANIMATION_CONFIG.DEFAULT_DESTINATION_ZOOM);
+
+    map.flyTo({
+      center: [cameraTarget.lng, cameraTarget.lat],
+      zoom: targetZoom,
+      pitch: 52,
+      bearing: 0,
+      duration: MAP_ANIMATION_CONFIG.FLY_DURATION_SEC * 1000,
+      essential: true,
+    });
+  }, [cameraTarget]);
+
+  return (
+    <div className="interactive-map-wrapper">
+      <div ref={containerRef} className="interactive-map-container" />
+    </div>
+  );
+}
