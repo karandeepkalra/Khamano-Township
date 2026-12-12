@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 
 /**
- * Manages background audio playback, respecting browser autoplay restrictions.
+ * Manages background audio playback, attempting autoplay and
+ * falling back to starting on first user interaction if blocked.
  * @param {string} audioUrl
  */
 export function useAudio(audioUrl) {
   const audioRef = useRef(null);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(Boolean(audioUrl));
 
   useEffect(() => {
     if (!audioUrl) return undefined;
@@ -15,7 +16,26 @@ export function useAudio(audioUrl) {
     audio.volume = 0.3;
     audioRef.current = audio;
 
+    const tryPlay = () => {
+      audio
+        .play()
+        .then(() => {
+          setIsPlaying(true);
+          window.removeEventListener('pointerdown', tryPlay);
+          window.removeEventListener('keydown', tryPlay);
+        })
+        .catch(() => {
+          setIsPlaying(false);
+        });
+    };
+
+    tryPlay();
+    window.addEventListener('pointerdown', tryPlay, { once: true });
+    window.addEventListener('keydown', tryPlay, { once: true });
+
     return () => {
+      window.removeEventListener('pointerdown', tryPlay);
+      window.removeEventListener('keydown', tryPlay);
       audio.pause();
       audioRef.current = null;
     };
@@ -38,12 +58,5 @@ export function useAudio(audioUrl) {
     }
   }, []);
 
-  const pauseAudio = useCallback(() => {
-    if (audioRef.current && !audioRef.current.paused) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    }
-  }, []);
-
-  return { isPlaying, toggleAudio, pauseAudio, hasAudio: Boolean(audioUrl) };
+  return { isPlaying, toggleAudio, hasAudio: Boolean(audioUrl) };
 }

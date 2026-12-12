@@ -225,6 +225,8 @@ export function MapExperiencePage() {
 
       <FloatingControls
         onOpenGallery={() => setActiveModal('gallery')}
+        isAudioPlaying={isPlaying}
+        onToggleAudio={toggleAudio}
         bearing={bearing}
         onResetNorth={handleReturnToBuilding}
         selectedPlace={selectedPlace}

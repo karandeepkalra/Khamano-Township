@@ -14,7 +14,7 @@ export const PROJECT_DATA = {
   brochureUrl: '/brochure.pdf', // Place your actual PDF brochure in public/brochure.pdf
   walkthroughUrl: '', // Add your 360° virtual tour URL or Matterport link here
   videoUrl: '', // Add your project video MP4 or YouTube embed URL here
-  audioUrl: '', // Add your ambient background MP3 in public/audio/ambient.mp3
+  audioUrl: '/TrackTribe - The Thought of You.mp3.mpeg',
   specifications: [
     { category: 'Structure', detail: 'Earthquake-resistant RCC framed structure' },
     { category: 'Flooring', detail: 'Vitrified tiles in living/dining; laminated wooden flooring in master bedroom' },
