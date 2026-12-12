@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+
+maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
 import { BUILDING_COORDINATES, SITE_PLAN_CONFIG } from '../../constants/mapConfig';
 import { MAP_ANIMATION_CONFIG } from '../../constants/mapAnimationConfig';
 import { PROJECT_DATA } from '../../data/projectData';
@@ -261,7 +263,11 @@ export function InteractiveMap({
       // 2. Flowing dashed ("cuttings") animation
       const newStep = Math.floor((timestamp / 50) % dashArraySequence.length);
       if (newStep !== step) {
-        map.setPaintProperty(ROUTE_LAYER_ID, 'line-dasharray', dashArraySequence[newStep]);
+        try {
+          map.setPaintProperty(ROUTE_LAYER_ID, 'line-dasharray', dashArraySequence[newStep]);
+        } catch {
+          // Ignore if style is still reloading
+        }
         step = newStep;
       }
 
