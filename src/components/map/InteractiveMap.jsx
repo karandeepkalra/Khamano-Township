@@ -72,10 +72,15 @@ export function InteractiveMap({
       if (onBearingChange) onBearingChange(map.getBearing());
     });
 
-    // Main Building Marker
+    // Main Building Marker (click to zoom to site plan)
     const buildingEl = document.createElement('div');
     buildingEl.className = 'marker-with-label';
     buildingEl.innerHTML = `<div class="hotspot-label">${PROJECT_DATA.name}</div><div class="building-pulse-marker"></div>`;
+    buildingEl.addEventListener('click', () => {
+      const bounds = new maplibregl.LngLatBounds();
+      SITE_PLAN_CONFIG.coordinates.forEach((coord) => bounds.extend(coord));
+      map.fitBounds(bounds, { padding: 40, pitch: 0, duration: 1200 });
+    });
     new maplibregl.Marker({ element: buildingEl, anchor: 'bottom' })
       .setLngLat([BUILDING_COORDINATES.lng, BUILDING_COORDINATES.lat])
       .addTo(map);
@@ -110,6 +115,17 @@ export function InteractiveMap({
         );
       };
       img.src = SITE_PLAN_CONFIG.url;
+
+      // Click anywhere on the site plan area to zoom into it
+      map.on('click', (e) => {
+        const { lng, lat } = e.lngLat;
+        const [tl, , br] = SITE_PLAN_CONFIG.coordinates;
+        if (lng >= tl[0] && lng <= br[0] && lat <= tl[1] && lat >= br[1]) {
+          const bounds = new maplibregl.LngLatBounds();
+          SITE_PLAN_CONFIG.coordinates.forEach((coord) => bounds.extend(coord));
+          map.fitBounds(bounds, { padding: 40, pitch: 0, duration: 1200 });
+        }
+      });
 
       map.addSource(ROUTE_SOURCE_ID, {
         type: 'geojson',
