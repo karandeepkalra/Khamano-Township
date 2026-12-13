@@ -44,7 +44,7 @@ export function SidebarMenu({
   onSelectConnectivity,
   onOpenModal,
 }) {
-  const [activeTab, setActiveTab] = useState('amenities');
+  const [activeTab, setActiveTab] = useState(null);
 
   const handleRailClick = (id) => {
     if (id === 'balcony') {

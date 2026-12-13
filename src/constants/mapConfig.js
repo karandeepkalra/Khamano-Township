@@ -7,10 +7,10 @@ export const SITE_PLAN_CONFIG = {
   url: '/Site Plan Full.png',
   // [lng, lat] order: top-left, top-right, bottom-right, bottom-left
   coordinates: [
-    [76.34702, 30.80898],
-    [76.35175, 30.80898],
-    [76.35175, 30.80595],
-    [76.34702, 30.80595],
+    [76.34692, 30.80898],
+    [76.35225, 30.80898],
+    [76.35225, 30.80565],
+    [76.34692, 30.80565],
   ],
   opacity: 0.92,
 };

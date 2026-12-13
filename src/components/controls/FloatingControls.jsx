@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../constants/routes';
 import { formatTravelTime } from '../../utils/formatTravelTime';
 import './FloatingControls.css';
+
+const DOWNLOAD_OPTIONS = ['BROCHURE', 'WALKTHROUGH', 'LOCATION VIDEO', 'SPECIFICATION'];
 
 export function FloatingControls({
   onOpenGallery,
@@ -13,9 +16,12 @@ export function FloatingControls({
   activeRoute,
   onShowRoute,
   onResetRoute,
+  onStartNavigation,
+  isNavigating = false,
   isRouting,
 }) {
   const navigate = useNavigate();
+  const [isDownloadOpen, setIsDownloadOpen] = useState(false);
 
   const distanceText = activeRoute
     ? `${activeRoute.distanceKm} km`
@@ -68,18 +74,30 @@ export function FloatingControls({
           </svg>
         </button>
 
-        <button
-          type="button"
-          className="re-icon-btn"
-          data-tooltip="Download"
-          aria-label="Download"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" x2="12" y1="15" y2="3" />
-          </svg>
-        </button>
+        <div className="download-menu-wrapper">
+          <button
+            type="button"
+            className={`re-icon-btn${isDownloadOpen ? ' active' : ''}`}
+            onClick={() => setIsDownloadOpen((prev) => !prev)}
+            data-tooltip="Download"
+            aria-label="Download"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" x2="12" y1="15" y2="3" />
+            </svg>
+          </button>
+          {isDownloadOpen && (
+            <div className="download-dropdown">
+              {DOWNLOAD_OPTIONS.map((label) => (
+                <div key={label} className="download-dropdown-item">
+                  {label}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         <button
           type="button"

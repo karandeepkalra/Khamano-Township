@@ -17,12 +17,14 @@ export function InteractiveMap({
   activeRoute = null,
   connectivityRoutes = [],
   cameraTarget = null,
+  userPosition = null,
   onSelectMarker,
   onBearingChange,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef([]);
+  const userMarkerRef = useRef(null);
 
   // Initialize MapLibre GL 3D Satellite Map
   useEffect(() => {
@@ -234,9 +236,6 @@ export function InteractiveMap({
     }
 
     const lngLatPts = activeRoute.coordinates.map(([lat, lng]) => [lng, lat]);
-    const bounds = new maplibregl.LngLatBounds();
-    lngLatPts.forEach((pt) => bounds.extend(pt));
-    map.fitBounds(bounds, { padding: 80, pitch: 0, duration: 1400 });
 
     const DRAW_DURATION_MS = 2000;
     const dashArraySequence = [
@@ -317,6 +316,31 @@ export function InteractiveMap({
       essential: true,
     });
   }, [cameraTarget]);
+
+  // Render live user GPS / Demo position marker
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!userPosition) {
+      if (userMarkerRef.current) {
+        userMarkerRef.current.remove();
+        userMarkerRef.current = null;
+      }
+      return;
+    }
+
+    if (!userMarkerRef.current) {
+      const el = document.createElement('div');
+      el.className = 'building-pulse-marker';
+      el.style.background = '#10b981';
+      userMarkerRef.current = new maplibregl.Marker({ element: el })
+        .setLngLat([userPosition.lng, userPosition.lat])
+        .addTo(map);
+    } else {
+      userMarkerRef.current.setLngLat([userPosition.lng, userPosition.lat]);
+    }
+  }, [userPosition]);
 
   return (
     <div className="interactive-map-wrapper">

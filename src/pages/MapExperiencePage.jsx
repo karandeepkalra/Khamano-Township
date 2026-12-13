@@ -1,10 +1,12 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { BUILDING_COORDINATES } from '../constants/mapConfig';
 import { PROJECT_DATA } from '../data/projectData';
 import { CONNECTIVITY_DESTINATIONS } from '../data/connectivityData';
 import { fetchNearbyPlaces } from '../services/placesService';
 import { fetchRoute } from '../services/routingService';
 import { calculateDistance } from '../utils/calculateDistance';
+import { formatTravelTime } from '../utils/formatTravelTime';
+import { speakInstruction } from '../services/voiceService';
 import { useAudio } from '../hooks/useAudio';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { useMapCamera } from '../hooks/useMapCamera';
@@ -29,8 +31,16 @@ export function MapExperiencePage() {
   const [bearing, setBearing] = useState(-20);
   const [activeModal, setActiveModal] = useState(null);
 
+  // Ensure browser Back button from /map returns to / when opened directly
+  useEffect(() => {
+    if (window.history.state?.idx === 0) {
+      window.history.replaceState({ idx: 0 }, '', '/');
+      window.history.pushState({ idx: 1 }, '', '/map');
+    }
+  }, []);
+
   const { cameraTarget, flyToDestination, returnToBuilding } = useMapCamera();
-  const { isPlaying, toggleAudio, hasAudio } = useAudio(PROJECT_DATA.audioUrl);
+  const { isPlaying, toggleAudio } = useAudio(PROJECT_DATA.audioUrl);
 
   const handleVoiceCommand = useCallback((text) => {
     const lower = text.toLowerCase();
@@ -65,8 +75,10 @@ export function MapExperiencePage() {
       setIsRouting(true);
       try {
         const route = await fetchRoute(BUILDING_COORDINATES, place, travelMode);
-        console.log('[MapExperiencePage] fetchRoute success:', route.distanceKm, 'km, points:', route.coordinates?.length);
         setActiveRoute(route);
+        speakInstruction(
+          `The distance to ${place.name} is ${route.distanceKm} kilometres, and it will take about ${formatTravelTime(route.durationSec)} to reach.`
+        );
       } catch (err) {
         console.warn('[MapExperiencePage] fetchRoute failed, using fallback:', err);
         const distanceKm = calculateDistance(
@@ -143,6 +155,9 @@ export function MapExperiencePage() {
       try {
         const route = await fetchRoute(BUILDING_COORDINATES, dest, travelMode);
         setActiveRoute(route);
+        speakInstruction(
+          `The distance to ${dest.name} is ${route.distanceKm} kilometres, and it will take about ${formatTravelTime(route.durationSec)} to reach.`
+        );
       } catch {
         flyToDestination(dest);
       } finally {
