@@ -33,7 +33,7 @@ export function InteractiveMap({
     const map = new maplibregl.Map({
       container: containerRef.current,
       center: [BUILDING_COORDINATES.lng, BUILDING_COORDINATES.lat],
-      zoom: 16.5,
+      zoom: 4.5,
       pitch: 0,
       bearing: 0,
       maxPitch: 60,
@@ -76,12 +76,19 @@ export function InteractiveMap({
 
     // Main Building Marker (click to zoom to site plan)
     const buildingEl = document.createElement('div');
-    buildingEl.className = 'marker-with-label';
+    buildingEl.className = 'marker-with-label always-show';
     buildingEl.innerHTML = `<div class="hotspot-label">${PROJECT_DATA.name}</div><div class="building-pulse-marker"></div>`;
     buildingEl.addEventListener('click', () => {
-      const bounds = new maplibregl.LngLatBounds();
-      SITE_PLAN_CONFIG.coordinates.forEach((coord) => bounds.extend(coord));
-      map.fitBounds(bounds, { padding: 40, pitch: 0, duration: 1200 });
+      map.flyTo({
+        center: [76.3496, 30.8073],
+        zoom: 16.5,
+        pitch: 0,
+        bearing: 0,
+        duration: 2800,
+        curve: 1.5,
+        essential: true,
+        easing: (t) => 1 - Math.pow(1 - t, 3),
+      });
     });
     new maplibregl.Marker({ element: buildingEl, anchor: 'bottom' })
       .setLngLat([BUILDING_COORDINATES.lng, BUILDING_COORDINATES.lat])
@@ -123,9 +130,16 @@ export function InteractiveMap({
         const { lng, lat } = e.lngLat;
         const [tl, , br] = SITE_PLAN_CONFIG.coordinates;
         if (lng >= tl[0] && lng <= br[0] && lat <= tl[1] && lat >= br[1]) {
-          const bounds = new maplibregl.LngLatBounds();
-          SITE_PLAN_CONFIG.coordinates.forEach((coord) => bounds.extend(coord));
-          map.fitBounds(bounds, { padding: 40, pitch: 0, duration: 1200 });
+          map.flyTo({
+            center: [76.3496, 30.8073],
+            zoom: 16.5,
+            pitch: 0,
+            bearing: 0,
+            duration: 2800,
+            curve: 1.5,
+            essential: true,
+            easing: (t) => 1 - Math.pow(1 - t, 3),
+          });
         }
       });
 
@@ -139,10 +153,10 @@ export function InteractiveMap({
         source: ROUTE_SOURCE_ID,
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
-          'line-color': '#38bdf8',
+          'line-color': '#c6414a',
           'line-width': 5,
           'line-opacity': 0.95,
-          'line-dasharray': [0, 4, 3],
+          'line-dasharray': [2, 2],
         },
       });
     });
@@ -184,7 +198,7 @@ export function InteractiveMap({
     markers.forEach((place) => {
       const isSelected = selectedPlace && selectedPlace.id === place.id;
       const el = document.createElement('div');
-      el.className = 'marker-with-label';
+      el.className = `marker-with-label${isSelected ? ' always-show' : ''}`;
       el.innerHTML = `<div class="hotspot-label">${place.name}</div><div class="place-marker-dot${isSelected ? ' selected' : ''}"></div>`;
       el.addEventListener('click', () => {
         if (onSelectMarker) onSelectMarker(place);
@@ -235,34 +249,29 @@ export function InteractiveMap({
       return undefined;
     }
 
+    source.setData({ type: 'FeatureCollection', features: [] });
     const lngLatPts = activeRoute.coordinates.map(([lat, lng]) => [lng, lat]);
+    const bounds = new maplibregl.LngLatBounds();
+    lngLatPts.forEach((pt) => bounds.extend(pt));
+    map.fitBounds(bounds, { padding: 80, pitch: 0, duration: 1400 });
 
-    const DRAW_DURATION_MS = 2000;
-    const dashArraySequence = [
-      [0, 4, 3],
-      [0.5, 4, 2.5],
-      [1, 4, 2],
-      [1.5, 4, 1.5],
-      [2, 4, 1],
-      [2.5, 4, 0.5],
-      [3, 4, 0],
-      [0, 0.5, 3, 3.5],
-      [0, 1, 3, 3],
-      [0, 1.5, 3, 2.5],
-      [0, 2, 3, 2],
-      [0, 2.5, 3, 1.5],
-      [0, 3, 3, 1],
-      [0, 3.5, 3, 0.5],
+    const DRAW_DURATION_MS = 1600;
+    const dashSteps = [
+      [3, 2],
+      [2, 2, 1],
+      [1, 2, 2],
+      [0, 2, 3],
     ];
-    let step = 0;
+    let dashStep = 0;
     let startTime = null;
     let lastCount = 0;
     let rafId = null;
+    let started = false;
 
     const animateRoute = (timestamp) => {
       if (!startTime) startTime = timestamp;
 
-      // 1. Progressive draw from start to destination
+      // Progressive draw from start to destination
       const drawProgress = Math.min((timestamp - startTime) / DRAW_DURATION_MS, 1);
       const count = Math.max(2, Math.floor(drawProgress * lngLatPts.length));
       if (count !== lastCount) {
@@ -276,22 +285,32 @@ export function InteractiveMap({
         lastCount = count;
       }
 
-      // 2. Flowing dashed ("cuttings") animation
-      const newStep = Math.floor((timestamp / 50) % dashArraySequence.length);
-      if (newStep !== step) {
+      // Smooth flowing dash animation
+      const nextStep = Math.floor((timestamp / 120) % dashSteps.length);
+      if (nextStep !== dashStep) {
         try {
-          map.setPaintProperty(ROUTE_LAYER_ID, 'line-dasharray', dashArraySequence[newStep]);
+          map.setPaintProperty(ROUTE_LAYER_ID, 'line-dasharray', dashSteps[nextStep]);
         } catch {
           // Ignore if style is still reloading
         }
-        step = newStep;
+        dashStep = nextStep;
       }
 
       rafId = requestAnimationFrame(animateRoute);
     };
 
-    rafId = requestAnimationFrame(animateRoute);
+    const startDrawing = () => {
+      if (started) return;
+      started = true;
+      rafId = requestAnimationFrame(animateRoute);
+    };
+
+    map.once('moveend', startDrawing);
+    const fallbackTimer = setTimeout(startDrawing, 1450);
+
     return () => {
+      map.off('moveend', startDrawing);
+      clearTimeout(fallbackTimer);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [activeRoute, connectivityRoutes]);

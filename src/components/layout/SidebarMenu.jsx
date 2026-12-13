@@ -38,6 +38,7 @@ export function SidebarMenu({
   activeNearbyCategory,
   nearbyPlaces = [],
   selectedPlace = null,
+  onOpenNearby,
   onSelectNearbyCategory,
   onSelectPlace,
   onOpenConnectivity,
@@ -50,6 +51,9 @@ export function SidebarMenu({
     if (id === 'balcony') {
       onOpenModal('balcony');
       return;
+    }
+    if (id === 'nearby' && onOpenNearby) {
+      onOpenNearby();
     }
     if (id === 'connectivity' && onOpenConnectivity) {
       onOpenConnectivity();

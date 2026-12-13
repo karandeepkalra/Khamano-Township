@@ -184,7 +184,7 @@ export function FloatingControls({
             onClick={activeRoute ? onResetRoute : () => onShowRoute()}
             disabled={isRouting}
           >
-            <span>{isRouting ? 'Routing...' : activeRoute ? '✕ Reset' : '📍 Show Route'}</span>
+            <span>{isRouting ? 'Routing...' : activeRoute ? 'Hide Route' : '📍 Show Route'}</span>
           </button>
         </div>
       )}

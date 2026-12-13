@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { BUILDING_COORDINATES } from '../constants/mapConfig';
 import { PROJECT_DATA } from '../data/projectData';
 import { CONNECTIVITY_DESTINATIONS } from '../data/connectivityData';
+import { NEARBY_CATEGORIES } from '../data/nearbyPlacesData';
 import { fetchNearbyPlaces } from '../services/placesService';
 import { fetchRoute } from '../services/routingService';
 import { calculateDistance } from '../utils/calculateDistance';
@@ -69,38 +70,33 @@ export function MapExperiencePage() {
 
   const handleSelectMarker = useCallback(
     async (place) => {
-      console.log('[MapExperiencePage] handleSelectMarker:', place);
       setSelectedPlace(place);
+      setActiveRoute(null);
       flyToDestination(place);
-      setIsRouting(true);
       try {
         const route = await fetchRoute(BUILDING_COORDINATES, place, travelMode);
-        setActiveRoute(route);
         speakInstruction(
           `The distance to ${place.name} is ${route.distanceKm} kilometres, and it will take about ${formatTravelTime(route.durationSec)} to reach.`
         );
-      } catch (err) {
-        console.warn('[MapExperiencePage] fetchRoute failed, using fallback:', err);
-        const distanceKm = calculateDistance(
-          BUILDING_COORDINATES.lat,
-          BUILDING_COORDINATES.lng,
-          place.lat,
-          place.lng
-        );
-        setActiveRoute({
-          coordinates: [
-            [BUILDING_COORDINATES.lat, BUILDING_COORDINATES.lng],
-            [place.lat, place.lng],
-          ],
-          distanceKm,
-          durationSec: (distanceKm / 35) * 3600,
-        });
-      } finally {
-        setIsRouting(false);
+      } catch {
+        // Ignore voice summary if routing fails
       }
     },
     [flyToDestination, travelMode]
   );
+
+  const handleOpenNearby = useCallback(async () => {
+    setActiveSection('nearby');
+    setActiveNearbyCategory(null);
+    setSelectedPlace(null);
+    setActiveRoute(null);
+    setConnectivityRoutes([]);
+    const allGroups = await Promise.all(
+      NEARBY_CATEGORIES.map((cat) => fetchNearbyPlaces(cat.id))
+    );
+    setMarkers(allGroups.flat());
+    flyToDestination({ lat: 30.8122, lng: 76.3472, zoom: 15 });
+  }, [flyToDestination]);
 
   const handleSelectNearbyCategory = useCallback(
     async (categoryId) => {
@@ -171,6 +167,11 @@ export function MapExperiencePage() {
     async (modeOverride) => {
       if (!selectedPlace) return;
       const modeToUse = typeof modeOverride === 'string' ? modeOverride : travelMode;
+      setConnectivityRoutes([]);
+      setActiveRoute(null);
+      if (activeSection === 'connectivity') {
+        setMarkers([selectedPlace]);
+      }
       setIsRouting(true);
       try {
         const route = await fetchRoute(BUILDING_COORDINATES, selectedPlace, modeToUse);
@@ -230,6 +231,7 @@ export function MapExperiencePage() {
         activeNearbyCategory={activeNearbyCategory}
         nearbyPlaces={markers}
         selectedPlace={selectedPlace}
+        onOpenNearby={handleOpenNearby}
         onSelectOverview={handleReturnToBuilding}
         onSelectNearbyCategory={handleSelectNearbyCategory}
         onSelectPlace={handleSelectMarker}
@@ -247,7 +249,12 @@ export function MapExperiencePage() {
         selectedPlace={selectedPlace}
         activeRoute={activeRoute}
         onShowRoute={() => handleShowRoute()}
-        onResetRoute={handleResetRoute}
+        onResetRoute={() => {
+          setActiveRoute(null);
+          if (activeSection === 'connectivity') {
+            handleOpenConnectivity();
+          }
+        }}
         isRouting={isRouting}
       />
 

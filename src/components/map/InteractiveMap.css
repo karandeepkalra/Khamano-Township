@@ -26,9 +26,9 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #f59e0b;
+  background: #c6414a;
   border: 2px solid #ffffff;
-  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35);
+  box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.35);
   animation: marker-pulse 2s infinite;
   cursor: pointer;
 }
@@ -58,6 +58,13 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   white-space: nowrap;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.marker-with-label:hover .hotspot-label,
+.marker-with-label.always-show .hotspot-label {
+  opacity: 1;
 }
 
 .city-hub-badge {
