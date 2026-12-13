@@ -36,6 +36,7 @@ export function InteractiveMap({
       bearing: 0,
       maxPitch: 60,
       antialias: true,
+      attributionControl: false,
       style: {
         version: 8,
         sources: {
