@@ -6,6 +6,7 @@ maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
 import { BUILDING_COORDINATES, SITE_PLAN_CONFIG } from '../../constants/mapConfig';
 import { MAP_ANIMATION_CONFIG } from '../../constants/mapAnimationConfig';
 import { PROJECT_DATA } from '../../data/projectData';
+import { createThreeModelLayer } from '../../services/threeModelLayer';
 import './InteractiveMap.css';
 
 const ROUTE_SOURCE_ID = 'active-route-source';
@@ -20,6 +21,7 @@ export function InteractiveMap({
   userPosition = null,
   onSelectMarker,
   onBearingChange,
+  onSitePlanClick,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -95,41 +97,12 @@ export function InteractiveMap({
       .addTo(map);
 
     map.on('load', () => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.height;
-        canvas.height = img.width;
-        const ctx = canvas.getContext('2d');
-        ctx.translate(canvas.width / 2, canvas.height / 2);
-        ctx.rotate(Math.PI / 2);
-        ctx.drawImage(img, -img.width / 2, -img.height / 2);
-
-        map.addSource('site-plan-source', {
-          type: 'image',
-          url: canvas.toDataURL('image/png'),
-          coordinates: SITE_PLAN_CONFIG.coordinates,
-        });
-        map.addLayer(
-          {
-            id: 'site-plan-layer',
-            type: 'raster',
-            source: 'site-plan-source',
-            paint: {
-              'raster-opacity': SITE_PLAN_CONFIG.opacity,
-            },
-          },
-          ROUTE_LAYER_ID
-        );
-      };
-      img.src = SITE_PLAN_CONFIG.url;
-
       // Click anywhere on the site plan area to zoom into it
       map.on('click', (e) => {
         const { lng, lat } = e.lngLat;
         const [tl, , br] = SITE_PLAN_CONFIG.coordinates;
         if (lng >= tl[0] && lng <= br[0] && lat <= tl[1] && lat >= br[1]) {
+          if (onSitePlanClick) onSitePlanClick();
           map.flyTo({
             center: [76.3496, 30.8073],
             zoom: 16.5,
@@ -159,6 +132,8 @@ export function InteractiveMap({
           'line-dasharray': [2, 2],
         },
       });
+
+      map.addLayer(createThreeModelLayer());
     });
 
     mapRef.current = map;

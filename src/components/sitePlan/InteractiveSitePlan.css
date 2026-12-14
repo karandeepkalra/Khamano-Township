@@ -1,0 +1,92 @@
+.site-plan-page {
+  position: fixed;
+  inset: 0;
+  background: #0f172a;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.site-plan-stage {
+  position: relative;
+  transform-origin: center center;
+  cursor: grab;
+}
+
+.site-plan-stage:active {
+  cursor: grabbing;
+}
+
+.site-plan-img {
+  display: block;
+  max-height: 92vh;
+  max-width: 92vw;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+
+.site-plan-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.plot-polygon {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 14;
+  cursor: pointer;
+  transition: fill 0.15s ease, stroke 0.15s ease;
+}
+
+.plot-polygon:hover {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.plot-polygon.selected {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.site-plan-controls {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 20;
+  display: flex;
+  gap: 8px;
+}
+
+.site-plan-btn {
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.site-plan-btn:hover {
+  background: #2563eb;
+}
+
+.plot-info-popup {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 25;
+  background: rgba(15, 23, 42, 0.95);
+  color: #f8fafc;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  min-width: 240px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
