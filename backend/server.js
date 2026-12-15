@@ -5,7 +5,16 @@ import plotInventoryRoutes from './routes/plotInventoryRoutes.js';
 
 const app = express();
 
-app.use(cors({ origin: sheetsConfig.corsOrigin }));
+const allowedOrigins = sheetsConfig.corsOrigin
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: allowedOrigins.includes('*') ? '*' : allowedOrigins,
+  })
+);
 app.use(express.json());
 
 app.get('/api/health', (_req, res) => {
