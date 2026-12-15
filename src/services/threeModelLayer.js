@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import * as maplibregl from 'maplibre-gl';
 import { meshNameToPlotId } from '../utils/generatePlotId';
-import { getPlotStatusColor } from '../utils/getPlotStatusColor';
+import { getPlotStatusColor, normalizePlotStatus, PLOT_STATUS } from '../utils/getPlotStatusColor';
 
 /**
  * Creates a MapLibre GL JS custom 3D layer rendering /Site 3D Model.glb
@@ -112,11 +112,13 @@ export function createThreeModelLayer({
       const record = latestInventory[plotId];
       if (!record) continue;
       const { color } = getPlotStatusColor(record.status);
+      const viewerColor =
+        normalizePlotStatus(record.status) === PLOT_STATUS.BOOKED ? '#854d0e' : color;
       for (const mesh of meshes) {
         const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         for (const mat of materials) {
           if (mat?.userData?.uColor) {
-            mat.userData.uColor.value.set(color);
+            mat.userData.uColor.value.set(viewerColor);
           }
         }
       }
