@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { BUILDING_COORDINATES } from '../constants/mapConfig';
 import { PROJECT_DATA } from '../data/projectData';
 import { CONNECTIVITY_DESTINATIONS } from '../data/connectivityData';
@@ -20,6 +19,7 @@ import { BalconyViewModal } from '../features/balconyView/BalconyViewModal';
 import { BrandStoryModal } from '../features/brandStory/BrandStoryModal';
 import { WalkthroughModal } from '../features/walkthrough/WalkthroughModal';
 import { SpecificationsModal } from '../features/specifications/SpecificationsModal';
+import { SitePlanViewer } from '../components/sitePlan/SitePlanViewer';
 
 export function MapExperiencePage() {
   const [activeSection, setActiveSection] = useState('overview');
@@ -32,8 +32,6 @@ export function MapExperiencePage() {
   const [isRouting, setIsRouting] = useState(false);
   const [bearing, setBearing] = useState(-20);
   const [activeModal, setActiveModal] = useState(null);
-  const [showBookPlot, setShowBookPlot] = useState(false);
-  const navigate = useNavigate();
 
   // Ensure browser Back button from /map returns to / when opened directly
   useEffect(() => {
@@ -227,64 +225,7 @@ export function MapExperiencePage() {
         cameraTarget={cameraTarget}
         onSelectMarker={handleSelectMarker}
         onBearingChange={setBearing}
-        onSitePlanClick={() => setShowBookPlot(true)}
       />
-
-      {showBookPlot && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: '24px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 35,
-            background: 'rgba(15, 23, 42, 0.94)',
-            backdropFilter: 'blur(10px)',
-            border: '1px solid rgba(56, 189, 248, 0.5)',
-            borderRadius: '12px',
-            padding: '0.65rem 1rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem',
-            color: '#f8fafc',
-            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45)',
-          }}
-        >
-          <span style={{ fontSize: '0.875rem', fontWeight: 600 }}>
-            Khamano Township Site Plan
-          </span>
-          <button
-            type="button"
-            onClick={() => navigate('/site-plan')}
-            style={{
-              background: '#2563eb',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '8px',
-              padding: '0.45rem 0.9rem',
-              fontSize: '0.8125rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            Book Plot
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowBookPlot(false)}
-            aria-label="Close"
-            style={{
-              background: 'transparent',
-              color: '#94a3b8',
-              border: 'none',
-              fontSize: '1rem',
-              cursor: 'pointer',
-            }}
-          >
-            ✕
-          </button>
-        </div>
-      )}
 
       <SidebarMenu
         activeSection={activeSection}
@@ -327,6 +268,9 @@ export function MapExperiencePage() {
         onClose={() => setActiveModal(null)}
       />
       <SpecificationsModal isOpen={activeModal === 'specs'} onClose={() => setActiveModal(null)} />
+      {activeModal === 'sitePlan' && (
+        <SitePlanViewer onClose={() => setActiveModal(null)} />
+      )}
     </>
   );
 }

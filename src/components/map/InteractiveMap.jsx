@@ -7,6 +7,7 @@ import { BUILDING_COORDINATES, SITE_PLAN_CONFIG } from '../../constants/mapConfi
 import { MAP_ANIMATION_CONFIG } from '../../constants/mapAnimationConfig';
 import { PROJECT_DATA } from '../../data/projectData';
 import { createThreeModelLayer } from '../../services/threeModelLayer';
+import { usePlotInventory } from '../../hooks/usePlotInventory';
 import './InteractiveMap.css';
 
 const ROUTE_SOURCE_ID = 'active-route-source';
@@ -21,12 +22,19 @@ export function InteractiveMap({
   userPosition = null,
   onSelectMarker,
   onBearingChange,
-  onSitePlanClick,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const threeLayerRef = useRef(null);
   const markersRef = useRef([]);
   const userMarkerRef = useRef(null);
+  const { inventoryById } = usePlotInventory({ enabled: true });
+
+  useEffect(() => {
+    if (threeLayerRef.current) {
+      threeLayerRef.current.updatePlotColors(inventoryById);
+    }
+  }, [inventoryById]);
 
   // Initialize MapLibre GL 3D Satellite Map
   useEffect(() => {
@@ -102,7 +110,6 @@ export function InteractiveMap({
         const { lng, lat } = e.lngLat;
         const [tl, , br] = SITE_PLAN_CONFIG.coordinates;
         if (lng >= tl[0] && lng <= br[0] && lat <= tl[1] && lat >= br[1]) {
-          if (onSitePlanClick) onSitePlanClick();
           map.flyTo({
             center: [76.3496, 30.8073],
             zoom: 16.5,
@@ -133,7 +140,10 @@ export function InteractiveMap({
         },
       });
 
-      map.addLayer(createThreeModelLayer());
+      const threeLayer = createThreeModelLayer();
+      threeLayerRef.current = threeLayer;
+      map.addLayer(threeLayer);
+      threeLayer.updatePlotColors(inventoryById);
     });
 
     mapRef.current = map;

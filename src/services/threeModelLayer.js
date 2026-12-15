@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import * as maplibregl from 'maplibre-gl';
+import { meshNameToPlotId } from '../utils/generatePlotId';
+import { getPlotStatusColor } from '../utils/getPlotStatusColor';
 
 /**
  * Creates a MapLibre GL JS custom 3D layer rendering /Site 3D Model.glb
@@ -31,8 +33,57 @@ export function createThreeModelLayer({
 
   const camera = new THREE.Camera();
   const scene = new THREE.Scene();
+  const plotMeshes = new Map();
+  let latestInventory = {};
   let renderer = null;
   let mapInstance = null;
+
+  const registerPlotMeshes = (root) => {
+    root.traverse((child) => {
+      if (!child.isMesh || !child.material) return;
+      child.material.side = THREE.DoubleSide;
+
+      const plotId = meshNameToPlotId(child.name) || meshNameToPlotId(child.parent?.name);
+      if (!plotId) return;
+
+      if (Array.isArray(child.material)) {
+        child.material = child.material.map((m) => {
+          const cloned = m.clone();
+          cloned.side = THREE.DoubleSide;
+          return cloned;
+        });
+      } else {
+        child.material = child.material.clone();
+        child.material.side = THREE.DoubleSide;
+      }
+      if (!plotMeshes.has(plotId)) {
+        plotMeshes.set(plotId, []);
+      }
+      plotMeshes.get(plotId).push(child);
+    });
+  };
+
+  const applyInventoryColors = (inventoryById = {}) => {
+    latestInventory = inventoryById || {};
+    for (const [plotId, meshes] of plotMeshes.entries()) {
+      const record = latestInventory[plotId];
+      if (!record) continue;
+      const { color } = getPlotStatusColor(record.status);
+      for (const mesh of meshes) {
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const mat of materials) {
+          if (!mat) continue;
+          if (mat.color) mat.color.set(color);
+          if (mat.emissive) {
+            mat.emissive.set(color);
+            mat.emissiveIntensity = 0.25;
+          }
+          mat.needsUpdate = true;
+        }
+      }
+    }
+    if (mapInstance) mapInstance.triggerRepaint();
+  };
 
   return {
     id,
@@ -62,13 +113,9 @@ export function createThreeModelLayer({
             const obj = gltf.scene;
             obj.scale.setScalar(scale);
             obj.position.copy(offset);
-            obj.traverse((child) => {
-              if (child.isMesh && child.material) {
-                child.material.side = THREE.DoubleSide;
-              }
-            });
+            registerPlotMeshes(obj);
             scene.add(obj);
-            if (mapInstance) mapInstance.triggerRepaint();
+            applyInventoryColors(latestInventory);
           },
           undefined,
           (err) => console.error('[threeModelLayer] Failed to load:', url, err)
@@ -95,12 +142,9 @@ export function createThreeModelLayer({
 
           plan.scale.setScalar(sharedScale);
           plan.position.copy(sharedOffset);
-          plan.traverse((child) => {
-            if (child.isMesh && child.material) {
-              child.material.side = THREE.DoubleSide;
-            }
-          });
+          registerPlotMeshes(plan);
           scene.add(plan);
+          applyInventoryColors(latestInventory);
 
           modelUrls.forEach((url) => loadAndPlace(url, sharedScale, sharedOffset));
           if (mapInstance) mapInstance.triggerRepaint();
@@ -162,5 +206,7 @@ export function createThreeModelLayer({
       renderer.render(scene, camera);
       if (mapInstance) mapInstance.triggerRepaint();
     },
+
+    updatePlotColors: applyInventoryColors,
   };
 }
