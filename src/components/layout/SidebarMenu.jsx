@@ -21,7 +21,6 @@ const RAIL_ITEMS = [
   { id: 'connectivity', label: 'Connectivity', Icon: BusIcon },
   { id: 'amenities', label: 'Amenities', Icon: SparklesIcon },
   { id: 'balcony', label: 'Balcony View', Icon: BuildingIcon },
-  { id: 'sitePlan', label: 'Site Plan', Icon: MapPinIcon },
 ];
 
 const AMENITY_ICON_MAP = {
@@ -51,10 +50,6 @@ export function SidebarMenu({
   const handleRailClick = (id) => {
     if (id === 'balcony') {
       onOpenModal('balcony');
-      return;
-    }
-    if (id === 'sitePlan') {
-      onOpenModal('sitePlan');
       return;
     }
     if (id === 'nearby' && onOpenNearby) {
