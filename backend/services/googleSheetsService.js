@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { google } from 'googleapis';
 import { sheetsConfig, isSheetsConfigured } from '../config/sheetsConfig.js';
 import { isValidPlotId } from '../../src/utils/generatePlotId.js';
@@ -29,7 +30,8 @@ function getSheetsClient() {
     throw err;
   }
 
-  const auth = sheetsConfig.keyFile
+  const hasKeyFile = Boolean(sheetsConfig.keyFile && fs.existsSync(sheetsConfig.keyFile));
+  const auth = hasKeyFile
     ? new google.auth.GoogleAuth({
         keyFile: sheetsConfig.keyFile,
         scopes: ['https://www.googleapis.com/auth/spreadsheets'],
