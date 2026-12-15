@@ -38,24 +38,67 @@ export function createThreeModelLayer({
   let renderer = null;
   let mapInstance = null;
 
+  const createPlotShaderMaterial = (hexColor = '#22c55e') => {
+    const uColor = { value: new THREE.Color(hexColor) };
+    const mat = new THREE.ShaderMaterial({
+      side: THREE.FrontSide,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      blending: THREE.NormalBlending,
+      uniforms: {
+        uColor,
+        uStrength: { value: 3.94 },
+        uExponent: { value: 4.0 },
+      },
+      vertexShader: `
+        varying vec2 vPlotUv;
+        void main() {
+          vPlotUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        uniform float uStrength;
+        uniform float uExponent;
+        varying vec2 vPlotUv;
+
+        void main() {
+          // glTF TEXCOORD_0 flips Blender's V (v_glTF = 1.0 - v_Blender),
+          // so (1.0 - v_Blender) in the shader graph equals vPlotUv.y here.
+          float factor = pow(clamp(vPlotUv.y, 0.0, 1.0), uExponent);
+          gl_FragColor = vec4(uColor * uStrength, factor);
+        }
+      `,
+    });
+    mat.userData.uColor = uColor;
+    return mat;
+  };
+
   const registerPlotMeshes = (root) => {
     root.traverse((child) => {
       if (!child.isMesh || !child.material) return;
-      child.material.side = THREE.DoubleSide;
 
       const plotId = meshNameToPlotId(child.name) || meshNameToPlotId(child.parent?.name);
-      if (!plotId) return;
-
-      if (Array.isArray(child.material)) {
-        child.material = child.material.map((m) => {
-          const cloned = m.clone();
-          cloned.side = THREE.DoubleSide;
-          return cloned;
-        });
-      } else {
-        child.material = child.material.clone();
-        child.material.side = THREE.DoubleSide;
+      if (!plotId) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        for (const m of mats) {
+          m.side = THREE.DoubleSide;
+          m.transparent = false;
+          m.alphaTest = 0.5;
+          m.depthWrite = true;
+          m.needsUpdate = true;
+        }
+        return;
       }
+
+      child.material = Array.isArray(child.material)
+        ? child.material.map(() => createPlotShaderMaterial())
+        : createPlotShaderMaterial();
+
       if (!plotMeshes.has(plotId)) {
         plotMeshes.set(plotId, []);
       }
@@ -72,13 +115,9 @@ export function createThreeModelLayer({
       for (const mesh of meshes) {
         const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         for (const mat of materials) {
-          if (!mat) continue;
-          if (mat.color) mat.color.set(color);
-          if (mat.emissive) {
-            mat.emissive.set(color);
-            mat.emissiveIntensity = 0.25;
+          if (mat?.userData?.uColor) {
+            mat.userData.uColor.value.set(color);
           }
-          mat.needsUpdate = true;
         }
       }
     }
