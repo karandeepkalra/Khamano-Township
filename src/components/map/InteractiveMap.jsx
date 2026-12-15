@@ -29,8 +29,10 @@ export function InteractiveMap({
   const markersRef = useRef([]);
   const userMarkerRef = useRef(null);
   const { inventoryById } = usePlotInventory({ enabled: true });
+  const latestInventoryRef = useRef(inventoryById);
 
   useEffect(() => {
+    latestInventoryRef.current = inventoryById;
     if (threeLayerRef.current) {
       threeLayerRef.current.updatePlotColors(inventoryById);
     }
@@ -143,7 +145,7 @@ export function InteractiveMap({
       const threeLayer = createThreeModelLayer();
       threeLayerRef.current = threeLayer;
       map.addLayer(threeLayer);
-      threeLayer.updatePlotColors(inventoryById);
+      threeLayer.updatePlotColors(latestInventoryRef.current);
     });
 
     mapRef.current = map;
