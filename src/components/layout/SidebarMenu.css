@@ -193,13 +193,19 @@
 
 @media all and (max-width: 639px) {
   .sidebar-rail-wrapper {
-    top: 10px;
+    top: 60px;
     left: 10px;
     gap: 8px;
   }
 
+  .sidebar-rail-btn[data-tooltip]::after {
+    display: none;
+  }
+
   .sidebar-detail-panel {
-    width: 215px;
+    width: calc(100vw - 90px);
+    max-width: 260px;
+    max-height: calc(100vh - 140px);
     padding: 0.85rem;
   }
 }

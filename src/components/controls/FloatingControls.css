@@ -159,3 +159,20 @@
   flex-direction: column;
   gap: 6px;
 }
+
+@media all and (max-width: 639px) {
+  .floating-top-controls {
+    top: 10px;
+    right: 10px;
+    gap: 5px;
+  }
+
+  .re-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .re-icon-btn[data-tooltip]::after {
+    display: none;
+  }
+}

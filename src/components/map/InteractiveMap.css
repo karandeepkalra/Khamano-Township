@@ -97,3 +97,9 @@
     box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
   }
 }
+
+@media all and (max-width: 639px) {
+  .maplibregl-ctrl-fullscreen {
+    display: none !important;
+  }
+}

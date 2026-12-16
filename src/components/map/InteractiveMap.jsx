@@ -87,13 +87,19 @@ export function InteractiveMap({
     });
 
     // Main Building Marker (click to zoom to site plan)
+    const getResponsiveZoom = (desktopZoom) => {
+      if (window.innerWidth < 640) return Math.max(desktopZoom - 1.3, 1);
+      if (window.innerWidth < 1024) return Math.max(desktopZoom - 0.7, 1);
+      return desktopZoom;
+    };
+
     const buildingEl = document.createElement('div');
     buildingEl.className = 'marker-with-label always-show';
     buildingEl.innerHTML = `<div class="hotspot-label">${PROJECT_DATA.name}</div><div class="building-pulse-marker"></div>`;
     buildingEl.addEventListener('click', () => {
       map.flyTo({
         center: [76.3496, 30.8073],
-        zoom: 16.5,
+        zoom: getResponsiveZoom(16.5),
         pitch: 0,
         bearing: 0,
         duration: 2800,
@@ -114,7 +120,7 @@ export function InteractiveMap({
         if (lng >= tl[0] && lng <= br[0] && lat <= tl[1] && lat >= br[1]) {
           map.flyTo({
             center: [76.3496, 30.8073],
-            zoom: 16.5,
+            zoom: getResponsiveZoom(16.5),
             pitch: 0,
             bearing: 0,
             duration: 2800,
@@ -307,11 +313,18 @@ export function InteractiveMap({
     const map = mapRef.current;
     if (!map || !cameraTarget) return;
 
-    const targetZoom =
+    const baseZoom =
       cameraTarget.zoom ??
       (cameraTarget.category === 'airport'
         ? MAP_ANIMATION_CONFIG.AIRPORT_ZOOM
         : MAP_ANIMATION_CONFIG.DEFAULT_DESTINATION_ZOOM);
+
+    const targetZoom =
+      window.innerWidth < 640
+        ? Math.max(baseZoom - 1.3, 1)
+        : window.innerWidth < 1024
+          ? Math.max(baseZoom - 0.7, 1)
+          : baseZoom;
 
     map.flyTo({
       center: [cameraTarget.lng, cameraTarget.lat],
