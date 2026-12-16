@@ -193,8 +193,12 @@
 
 @media all and (max-width: 639px) {
   .sidebar-rail-wrapper {
-    top: 60px;
-    left: 10px;
+    top: auto;
+    left: auto;
+    bottom: 16px;
+    right: 10px;
+    flex-direction: row-reverse;
+    align-items: flex-end;
     gap: 8px;
   }
 
@@ -205,7 +209,7 @@
   .sidebar-detail-panel {
     width: calc(100vw - 90px);
     max-width: 260px;
-    max-height: calc(100vh - 140px);
+    max-height: calc(100vh - 90px);
     padding: 0.85rem;
   }
 }

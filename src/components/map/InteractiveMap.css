@@ -99,7 +99,17 @@
 }
 
 @media all and (max-width: 639px) {
-  .maplibregl-ctrl-fullscreen {
+  .maplibregl-ctrl-fullscreen,
+  .maplibregl-ctrl-zoom-in,
+  .maplibregl-ctrl-zoom-out {
     display: none !important;
+  }
+
+  .city-hub-badge {
+    width: 52px;
+    height: 52px;
+    font-size: 6.5px;
+    padding: 3px;
+    overflow: hidden;
   }
 }
