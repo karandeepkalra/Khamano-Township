@@ -99,6 +99,11 @@
 }
 
 @media all and (max-width: 639px) {
+  body:has(.sidebar-detail-panel) .interactive-map-wrapper {
+    height: 55vh;
+    bottom: auto;
+  }
+
   .maplibregl-ctrl-fullscreen,
   .maplibregl-ctrl-zoom-in,
   .maplibregl-ctrl-zoom-out {

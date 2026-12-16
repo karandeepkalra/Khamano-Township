@@ -177,9 +177,9 @@
   }
 
   .route-bar {
-    bottom: 16px;
+    bottom: 76px;
     left: 10px;
-    right: 76px;
+    right: 10px;
     gap: 4px;
     transition: bottom 0.2s ease;
   }
