@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { PROJECT_DATA } from '../../data/projectData';
 import { NEARBY_CATEGORIES } from '../../data/nearbyPlacesData';
 import { CONNECTIVITY_DESTINATIONS } from '../../data/connectivityData';
@@ -44,8 +44,15 @@ export function SidebarMenu({
   onOpenConnectivity,
   onSelectConnectivity,
   onOpenModal,
+  activeRoute = null,
+  onShowRoute,
+  onResetRoute,
+  isRouting = false,
 }) {
   const [activeTab, setActiveTab] = useState(null);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStartYRef = useRef(null);
 
   const handleRailClick = (id) => {
     if (id === 'balcony') {
@@ -81,7 +88,51 @@ export function SidebarMenu({
       </nav>
 
       {activeTab && (
-        <aside className="sidebar-detail-panel">
+        <aside
+          className="sidebar-detail-panel"
+          style={
+            dragOffset > 0
+              ? {
+                  transform: `translate(-50%, ${dragOffset}px)`,
+                  transition: isDragging ? 'none' : 'transform 0.2s ease',
+                }
+              : { transition: isDragging ? 'none' : 'transform 0.2s ease' }
+          }
+        >
+          <div
+            className="sidebar-sheet-handle"
+            role="separator"
+            aria-label="Slide down to close"
+            onPointerDown={(e) => {
+              dragStartYRef.current = e.clientY;
+              setIsDragging(true);
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (!isDragging || dragStartYRef.current === null) return;
+              const delta = Math.max(0, e.clientY - dragStartYRef.current);
+              setDragOffset(delta);
+              document.documentElement.style.setProperty('--sheet-drag-offset', `${delta}px`);
+            }}
+            onPointerUp={() => {
+              if (!isDragging) return;
+              setIsDragging(false);
+              dragStartYRef.current = null;
+              document.documentElement.style.setProperty('--sheet-drag-offset', '0px');
+              if (dragOffset > 80) {
+                setDragOffset(0);
+                setActiveTab(null);
+              } else {
+                setDragOffset(0);
+              }
+            }}
+            onPointerCancel={() => {
+              setIsDragging(false);
+              dragStartYRef.current = null;
+              setDragOffset(0);
+              document.documentElement.style.setProperty('--sheet-drag-offset', '0px');
+            }}
+          />
           <div className="sidebar-panel-header">
             <div>
               <h2>{activeTitle}</h2>
@@ -117,19 +168,44 @@ export function SidebarMenu({
                     </button>
                     {isExpanded && nearbyPlaces.length > 0 && (
                       <div className="sidebar-sublist">
-                        {nearbyPlaces.map((place) => (
-                          <button
-                            key={place.id}
-                            type="button"
-                            className={`sidebar-sublist-item${
-                              selectedPlace?.id === place.id ? ' active' : ''
-                            }`}
-                            onClick={() => onSelectPlace(place)}
-                          >
-                            <span style={{ color: '#ef4444' }}>●</span>
-                            <span>{place.name}</span>
-                          </button>
-                        ))}
+                        {nearbyPlaces.map((place) => {
+                          const isSelected = selectedPlace?.id === place.id;
+                          return (
+                            <div
+                              key={place.id}
+                              role="button"
+                              tabIndex={0}
+                              className={`sidebar-sublist-item${isSelected ? ' active' : ''}`}
+                              onClick={() => onSelectPlace(place)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  onSelectPlace(place);
+                                }
+                              }}
+                            >
+                              <span style={{ color: '#ef4444' }}>●</span>
+                              <span style={{ flex: 1 }}>{place.name}</span>
+                              {isSelected && onShowRoute && (
+                                <button
+                                  type="button"
+                                  className="sidebar-route-btn"
+                                  disabled={isRouting}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (activeRoute) {
+                                      onResetRoute?.();
+                                    } else {
+                                      onShowRoute();
+                                    }
+                                  }}
+                                >
+                                  {isRouting ? '...' : activeRoute ? 'Hide' : 'Route'}
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </div>

@@ -239,6 +239,15 @@ export function MapExperiencePage() {
         onOpenConnectivity={handleOpenConnectivity}
         onSelectConnectivity={handleSelectConnectivity}
         onOpenModal={setActiveModal}
+        activeRoute={activeRoute}
+        onShowRoute={() => handleShowRoute()}
+        onResetRoute={() => {
+          setActiveRoute(null);
+          if (activeSection === 'connectivity') {
+            handleOpenConnectivity();
+          }
+        }}
+        isRouting={isRouting}
       />
 
       <FloatingControls
