@@ -81,6 +81,29 @@ export function InteractiveMap({
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     map.addControl(new maplibregl.FullscreenControl(), 'bottom-right');
+    map.addControl(
+      {
+        onAdd() {
+          const container = document.createElement('div');
+          container.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = 'VR Tour';
+          btn.setAttribute('aria-label', 'VR Tour');
+          btn.textContent = 'VR';
+          btn.style.fontWeight = '700';
+          btn.style.fontSize = '11px';
+          btn.style.letterSpacing = '0.02em';
+          btn.addEventListener('click', () => {
+            window.open('https://magicaltimeline.com/United_Developer_V01/', '_blank', 'noopener,noreferrer');
+          });
+          container.appendChild(btn);
+          return container;
+        },
+        onRemove() {},
+      },
+      'bottom-right',
+    );
 
     map.on('rotate', () => {
       if (onBearingChange) onBearingChange(map.getBearing());

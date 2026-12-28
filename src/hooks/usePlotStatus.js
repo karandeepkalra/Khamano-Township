@@ -12,7 +12,7 @@ export function usePlotStatus(inventoryById = {}) {
       Available: 0,
       Sold: 0,
       Booked: 0,
-      'On Hold': 0,
+      Hold: 0,
       Unavailable: 0,
     };
 

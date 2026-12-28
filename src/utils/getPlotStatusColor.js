@@ -41,13 +41,13 @@ const STATUS_STYLE_MAP = {
     badgeText: '#facc15',
   },
   [PLOT_STATUS.ON_HOLD]: {
-    label: 'On Hold',
-    color: '#64748b',
-    fill: 'rgba(100, 116, 139, 0.42)',
-    hoverFill: 'rgba(100, 116, 139, 0.64)',
-    stroke: '#475569',
-    badgeBg: 'rgba(100, 116, 139, 0.2)',
-    badgeText: '#cbd5e1',
+    label: 'Hold',
+    color: '#3b82f6',
+    fill: 'rgba(59, 130, 246, 0.38)',
+    hoverFill: 'rgba(59, 130, 246, 0.6)',
+    stroke: '#2563eb',
+    badgeBg: 'rgba(59, 130, 246, 0.2)',
+    badgeText: '#60a5fa',
   },
 };
 

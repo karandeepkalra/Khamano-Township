@@ -70,15 +70,30 @@
 }
 
 .sidebar-detail-panel {
-  width: 260px;
+  width: 300px;
   max-height: calc(100vh - 32px);
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
   background: #131926;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 18px;
   padding: 1.15rem;
   color: #f8fafc;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.sidebar-detail-panel::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-detail-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-detail-panel::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
 }
 
 .sidebar-sheet-handle {
@@ -196,6 +211,7 @@
 }
 
 .sidebar-route-btn {
+  display: none;
   margin-left: auto;
   flex-shrink: 0;
   background: #2563eb;
@@ -280,5 +296,9 @@
 
   .sidebar-panel-close {
     display: none;
+  }
+
+  .sidebar-route-btn {
+    display: inline-block;
   }
 }

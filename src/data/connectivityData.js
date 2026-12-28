@@ -7,4 +7,6 @@ export const CONNECTIVITY_DESTINATIONS = [
   { id: 'amritsar', name: 'Amritsar', lat: 31.6340, lng: 74.8723, color: '#ef4444' },
   { id: 'bathinda', name: 'Bathinda', lat: 30.2110, lng: 74.9455, color: '#1e3a8a' },
   { id: 'new-delhi', name: 'New Delhi', lat: 28.6139, lng: 77.2090, color: '#7c3aed' },
+  { id: 'panchkula', name: 'Panchkula', lat: 30.6942, lng: 76.8606, color: '#14b8a6' },
+  { id: 'fatehgarh-sahib', name: 'Fatehgarh Sahib', lat: 30.6435, lng: 76.3970, color: '#eab308' },
 ];

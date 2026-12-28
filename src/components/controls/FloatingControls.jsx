@@ -122,6 +122,21 @@ export function FloatingControls({
         </button>
       </div>
 
+      <div className="plot-status-legend" aria-label="Plot Status Legend">
+        <span className="legend-item">
+          <span className="legend-dot" style={{ background: '#22c55e' }} />
+          Available
+        </span>
+        <span className="legend-item">
+          <span className="legend-dot" style={{ background: '#ef4444' }} />
+          Sold
+        </span>
+        <span className="legend-item">
+          <span className="legend-dot" style={{ background: '#3b82f6' }} />
+          Hold
+        </span>
+      </div>
+
       {selectedPlace && (
         <div className="route-bar">
           <button
