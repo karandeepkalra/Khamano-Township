@@ -74,6 +74,18 @@ export function FloatingControls({
           </svg>
         </button>
 
+        <a
+          href="https://magicaltimeline.com/United_Developer_V01/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="re-icon-btn"
+          data-tooltip="VR Tour"
+          aria-label="VR Tour"
+          style={{ textDecoration: 'none', fontWeight: 700, fontSize: '0.75rem' }}
+        >
+          VR
+        </a>
+
         <div className="download-menu-wrapper">
           <button
             type="button"
