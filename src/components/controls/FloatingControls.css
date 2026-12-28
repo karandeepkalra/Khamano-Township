@@ -59,7 +59,7 @@
 
 .re-icon-btn:hover,
 .re-icon-btn.active {
-  background: #2563eb;
+  background: #b91c1c;
   border-color: rgba(255, 255, 255, 0.35);
   transform: translateY(-1px);
 }

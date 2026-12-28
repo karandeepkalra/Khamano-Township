@@ -65,7 +65,7 @@
 }
 
 .sidebar-rail-btn.active {
-  background: #3b82f6;
+  background: #b91c1c;
   color: #ffffff;
 }
 
@@ -167,12 +167,12 @@
 
 .sidebar-panel-item:hover,
 .sidebar-panel-item.active {
-  color: #38bdf8;
+  color: #ef4444;
   font-weight: 600;
 }
 
 .sidebar-item-icon {
-  color: #38bdf8;
+  color: #ef4444;
   font-size: 1.05rem;
   width: 22px;
   text-align: center;
@@ -205,16 +205,15 @@
 
 .sidebar-sublist-item:hover,
 .sidebar-sublist-item.active {
-  background: rgba(56, 189, 248, 0.2);
+  background: rgba(185, 28, 28, 0.25);
   color: #ffffff;
-  font-weight: 600;
 }
 
 .sidebar-route-btn {
   display: none;
   margin-left: auto;
   flex-shrink: 0;
-  background: #2563eb;
+  background: #b91c1c;
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 6px;

@@ -17,51 +17,64 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #2563eb;
+  background: #ffffff;
   border: 3px solid #ffffff;
-  box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.35);
   animation: marker-pulse 2s infinite;
   cursor: pointer;
 }
 
 .place-marker-dot {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: #c6414a;
+  background: #ffffff;
   border: 2px solid #ffffff;
-  box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.35);
-  animation: marker-pulse 2s infinite;
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.32);
   cursor: pointer;
 }
 
 .place-marker-dot.selected {
-  background: #38bdf8;
-  box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.45);
+  background: #ffffff;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.45);
   animation: marker-pulse 1.5s infinite;
 }
 
 .marker-with-label {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 0;
   transform: translateY(-50%);
 }
 
 .hotspot-label {
-  background: rgba(15, 23, 42, 0.92);
-  color: #f8fafc;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 6px;
-  padding: 3px 8px;
+  position: relative;
+  background: #b91c1c;
+  color: #ffffff;
+  border: none;
+  border-radius: 2px;
+  padding: 5px 12px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   white-space: nowrap;
   pointer-events: none;
+  margin-bottom: 24px;
   opacity: 0;
   transition: opacity 0.12s ease;
+}
+
+.hotspot-label::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 24px;
+  background: #ffffff;
 }
 
 .marker-with-label:hover .hotspot-label,
@@ -90,13 +103,13 @@
 
 @keyframes marker-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.6);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.6);
   }
   70% {
-    box-shadow: 0 0 0 14px rgba(37, 99, 235, 0);
+    box-shadow: 0 0 0 14px rgba(255, 255, 255, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
   }
 }
 
