@@ -86,18 +86,25 @@ export function InteractiveMap({
         onAdd() {
           const container = document.createElement('div');
           container.className = 'maplibregl-ctrl maplibregl-ctrl-group';
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.title = 'VR Tour';
-          btn.setAttribute('aria-label', 'VR Tour');
-          btn.textContent = 'VR';
-          btn.style.fontWeight = '700';
-          btn.style.fontSize = '11px';
-          btn.style.letterSpacing = '0.02em';
-          btn.addEventListener('click', () => {
-            window.open('https://magicaltimeline.com/United_Developer_V01/', '_blank', 'noopener,noreferrer');
-          });
-          container.appendChild(btn);
+          const link = document.createElement('a');
+          link.href = 'https://magicaltimeline.com/United_Developer_V01/';
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.title = 'VR Tour';
+          link.setAttribute('aria-label', 'VR Tour');
+          link.textContent = 'VR';
+          link.style.display = 'flex';
+          link.style.alignItems = 'center';
+          link.style.justifyContent = 'center';
+          link.style.width = '29px';
+          link.style.height = '29px';
+          link.style.color = '#333333';
+          link.style.textDecoration = 'none';
+          link.style.fontWeight = '700';
+          link.style.fontSize = '11px';
+          link.style.letterSpacing = '0.02em';
+          link.style.cursor = 'pointer';
+          container.appendChild(link);
           return container;
         },
         onRemove() {},
